@@ -75,7 +75,6 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[C]{\small STANCE DETECTION — SEMEVAL-2016}
-\fancyhead[CO]{\small Andrés (2026)}
 \fancyfoot[C]{\thepage}
 
 % -----------------------------
@@ -134,7 +133,7 @@
 \fontsize{10}{12}\selectfont
 \justifying
 \noindent
-El área de NLP tuvo un rápido crecimiento en los últimos años debido a una serie de descubrimientos que cambiaron la forma de procesar texto. En este informe evaluo esta evolución para la tarea particular de Stance Detection, comparando métodos clásicos (TF-IDF, embeddings estáticos), fine-tuning de Transformers (RoBERTa) y prompting de LLMs sobre el benchmark SemEval-2016.
+El área de NLP tuvo un rápido crecimiento en los últimos años debido a una serie de descubrimientos que cambiaron la forma de procesar texto. En este informe evalúo esta evolución para la tarea particular de Stance Detection, comparando métodos clásicos (TF-IDF, embeddings estáticos), fine-tuning de Transformers (RoBERTa) y prompting de LLMs sobre el benchmark SemEval-2016.
 
 \vspace{0.3cm}
 \noindent\textbf{Keywords:}
@@ -153,7 +152,7 @@ NLP, LLMs, BERT, TF-IDF, Stance Detection, Neural Networks
 La tarea de stance detection consiste en identificar el posicionamiento ideológico del autor de un texto respecto a un tema particular denominado \textit{target}. Se utiliza en moderación de contenido, análisis de opinión pública y detección de desinformación. En este informe analizo la evolución del NLP para esta tarea con el dataset \textbf{SemEval-2016}, distribuido por \textit{TweetEval}, evaluando tres familias de modelos en modo \textit{in-topic}: un clasificador independiente por tópico, entrenado y evaluado sobre sus propios splits predefinidos.
 
 \section{Dataset}
-SemEval-2016 contiene 4.163 tweets en inglés etiquetados manualmente con tres posturas: \textbf{FAVOR} (el autor apoya el tópico), \textbf{AGAINST} (se opone) y \textbf{NONE} (sin postura clara). Los datos cubren cinco tópicos — \textit{abortion}, \textit{atheism}, \textit{climate}, \textit{feminist} e \textit{hillary} — con splits predefinidos de train, validación y test (355–620 ejemplos de entrenamiento por tópico).
+SemEval-2016 contiene 4.163 tweets en inglés etiquetados manualmente con tres posturas: \textbf{FAVOR} (el autor apoya el tópico), \textbf{AGAINST} (se opone) y \textbf{NONE} (sin postura clara). Los datos cubren cinco tópicos: \textit{abortion}, \textit{atheism}, \textit{climate}, \textit{feminist} e \textit{hillary}, con splits predefinidos de train, validación y test.
 
 \section{Enfoque Pre-BERT}
 \fontsize{11}{13}\selectfont
@@ -162,17 +161,17 @@ Para este enfoque utilicé dos formas de vectorizar el contenido del tweet.
 
 \subsection{Vectorización con TF-IDF}
 
-Inicialmente usé para cada tópico un vectorizador TF-IDF con n-gramas de palabras de rango $(1,2)$, entrenado sobre los datos de entrenamiento de cada tópico. Esto convierte cada tweet en un vector de dimensión igual al tamaño del vocabulario ($|V|$), donde cada celda tiene un peso para ese token pesado. Este peso combina la frecuencia del término en el documento con una penalización inversamente proporcional a su frecuencia en el corpus, de modo que palabras frecuentes y poco informativas reciben menor peso.  
+Inicialmente usé para cada tópico un vectorizador TF-IDF con n-gramas de palabras de rango $(1,2)$, entrenado sobre los datos de entrenamiento de cada tópico. Esto convierte cada tweet en un vector de dimensión igual al tamaño del vocabulario ($|V|$), donde cada celda tiene un peso para ese token pesado. Este peso combina la frecuencia del término en el documento con una penalización inversamente proporcional a su frecuencia en el corpus de entrenamiento, de modo que palabras frecuentes y poco informativas reciben menor peso.  
 
 $$IDF(t) = \ln\!\left(\frac{1+N}{1+df(t)}\right)+1$$
 
 $$\text{TF-IDF}(t,d) = f_{t,d}\cdot IDF(t) \;\in\; \mathbb{R}^{|V|}$$
 
-donde $f_{t,d}$ es la frecuencia del término $t$ en el documento $d$, $N$ el total de documentos y $df(t)$ los que contienen $t$. Se usó \texttt{ngram\_range=(1,2)} para capturar negaciones (\textit{"not favor"}) y colocaciones (\textit{"climate change"}), sin filtrar stopwords ya que en Twitter los hashtags y menciones son discriminativos. Un vectorizador independiente por tópico se entrena sobre train y se aplica a test sin re-entrenamiento.
+donde $f_{t,d}$ es la frecuencia del término $t$ en el documento $d$, $N$ el total de documentos y $df(t)$ los que contienen $t$. Decidí \texttt{ngram\_range=(1,2)} para capturar negaciones (\textit{"not favor"}) y conceptos compuestos por más de una palabra (\textit{"climate change"}), sin filtrar stopwords ya que en Twitter los hashtags y menciones son discriminativos. Se entrena un vectorizador independiente por tópico sobre train y se aplica a test sin re-entrenamiento.
 
 \subsection{Vectorización con Embeddings Estáticos (GloVe)}
 
-En segundo lugar utilicé \textbf{GloVe-Twitter-100}, embeddings estáticos entrenados sobre 2 mil millones de tweets. Capturan similitud semántica entre palabras, pero sin contexto: el vector de un token es el mismo independientemente de su posición en la oración.
+En segundo lugar utilicé \textbf{GloVe-Twitter-100}, embeddings estáticos entrenados sobre millones de tweets. Capturan similitud semántica entre palabras, pero sin contexto: el vector de un token es el mismo independientemente de su posición en la oración.
 
 Cada tweet se representa como el promedio de los embeddings de sus tokens:
 $$v_\text{tweet} = \frac{1}{|T|}\sum_{t \in T} \text{embed}(t)$$
@@ -193,8 +192,10 @@ Para Regresión Logística y SVM usé \texttt{class\_weight="balanced"}, que pon
 
 \section{Enfoque Transformers: BERT con Cardiff NLP}
 
+\subsection{Contexto}
 En 2017 emergió la arquitectura \textbf{Transformer}, que reemplazó las RNNs por un mecanismo de \textit{self-attention} capaz de relacionar cualquier par de tokens en una secuencia en tiempo constante, eliminando el cuello de botella secuencial y el problema de \textit{vanishing gradient}. En 2019, aparece \textbf{BERT}, un Transformer preentrenado bidireccionalmente sobre grandes corpus mediante dos objetivos: \textit{masked language modeling} y predicción del siguiente enunciado. BERT inauguró el paradigma \textit{pretraining + fine-tuning}: un único modelo masivo se adapta a tareas concretas ajustando todos sus parámetros sobre los datos etiquetados de la tarea, logrando mejoras significativas sobre todos los benchmarks de NLP de la época.
 
+\subsection{Implementación}
 Utilicé \textbf{cardiffnlp/twitter-roberta-base}, un modelo RoBERTa preentrenado sobre 58 millones de tweets. El diferencial fundamental respecto a GloVe es que produce \textbf{embeddings contextuales}: el vector de cada token depende del contexto completo de la oración. En cada capa de self-attention, la representación de un token se actualiza como una suma ponderada de todos los demás tokens, capturando dependencias de largo alcance sin el problema de \textit{vanishing gradient} de las RNNs.
 
 Para clasificación de stance, agregué una capa lineal con 3 salidas sobre la representación del token especial \texttt{[CLS]}:
@@ -203,15 +204,15 @@ $$\text{logits} = W \cdot v_{\text{[CLS]}} + b \in \mathbb{R}^3$$
 
 donde $W \in \mathbb{R}^{3 \times 768}$ y $b \in \mathbb{R}^3$ son parámetros aprendibles, y las tres salidas corresponden a FAVOR, AGAINST y NONE.
 
-Realicé full fine-tuning de todos los parámetros (RoBERTa + cabeza lineal) por tópico, usando AdamW con lr=$2\times10^{-5}$, batch size 16 y 3 épocas. La cabeza lineal se inicializa aleatoriamente; los pesos de RoBERTa desde el checkpoint preentrenado en Twitter.
+Realicé full fine-tuning de todos los parámetros (RoBERTa + lineal head) por tópico, usando AdamW con lr=$2\times10^{-5}$, batch size 16 y 3 épocas. La cabeza lineal se inicializa aleatoriamente y los pesos de RoBERTa desde el checkpoint preentrenado en Twitter.
 
 \section{Enfoque LLM}
 
-Los LLMs permiten clasificar texto sin entrenamiento supervisado. Usé \textbf{Gemma-4-31B} (Google, accedido via OpenRouter) sin fine-tuning, enviando los tweets en batch para reducir llamadas al modelo. Evalúo dos estrategias: zero-shot (solo la definición de la tarea) y few-shot (con ejemplos etiquetados en el prompt), para cuantificar el valor de proveer contexto versus confiar únicamente en el conocimiento del modelo.
+Los LLMs permiten clasificar texto sin entrenamiento supervisado. Usé \textbf{Gemma-4-31B} (Google, via OpenRouter) sin fine-tuning, enviando los tweets en batch de 20 casos a clasificar para reducir llamadas al modelo. Evalué dos estrategias: zero-shot (solo la definición de la tarea) y few-shot (con ejemplos etiquetados en el prompt), para cuantificar el valor de proveer contexto versus confiar únicamente en el conocimiento del modelo.
 
 \subsection{Zero-Shot}
 
-En la modalidad zero-shot, el modelo recibe únicamente la definición de la tarea y los tweets a clasificar, sin ejemplos etiquetados. Se usa un system prompt fijo compartido entre ambas modalidades, y un user message con el tópico y los tweets en batch:
+En la modalidad zero-shot, el modelo recibe únicamente la definición de la tarea y los tweets a clasificar, sin ejemplos etiquetados. Usé un system prompt fijo compartido entre ambas modalidades, y un user message con el tópico y los tweets en batch:
 
 \begin{tcolorbox}[
   colback=gray!8,
@@ -240,7 +241,7 @@ tweets: [\{"tweet-id": 0, "content": "..."\}, ...]
 \end{tcolorbox}
 
 \subsection{Few-Shot}
-En la modalidad few-shot (3-shot), se incorporan tres ejemplos etiquetados al user message (uno por clase), seleccionados aleatoriamente del conjunto de entrenamiento de cada tópico. El system prompt es idéntico al zero-shot; solo cambia el mensaje del usuario:
+En la modalidad few-shot (3-shot), incorporé tres ejemplos etiquetados al user message (uno por clase), seleccionados aleatoriamente del conjunto de entrenamiento de cada tópico. El system prompt es idéntico al zero-shot; solo cambia el mensaje del usuario:
 
 \begin{tcolorbox}[
   colback=gray!8,
@@ -260,7 +261,7 @@ tweets to classify: [\{"tweet-id": 0, "content": "..."\}, ...]
 \section{Resultados}
 \fontsize{11}{13}\selectfont
 
-La métrica oficial es el \textbf{macro-F1 sobre FAVOR y AGAINST} (excluyendo NONE, clase residual de baja carga informativa). Los resultados se reportan por tópico y como media.
+La métrica oficial es el \textbf{macro-F1 sobre FAVOR y AGAINST} (excluyendo NONE, clase residual de baja carga informativa) por tópico.
 
 \begin{figure}
     \centering
@@ -269,7 +270,7 @@ La métrica oficial es el \textbf{macro-F1 sobre FAVOR y AGAINST} (excluyendo NO
     \label{fig:placeholder}
 \end{figure}
 
-Los resultados confirman la superioridad de BERT sobre los métodos clásicos en todos los tópicos excepto climate. SVM con TF-IDF supera a SVM con GloVe (0.538 vs 0.482), lo que sugiere que la frecuencia de términos captura señales discriminativas más útiles que la semántica estática en este dominio.
+Los resultados muestran una progresión clara: SVM con TF-IDF es el mejor método clásico (0.538) y supera inesperadamente a GloVe (0.482), lo que indica que las frecuencias de términos son más discriminativas que la semántica estática para tweets cortos. El fine-tuning de twitter-RoBERTa sube a 0.611, con ganancias marcadas en atheism y hillary. Gemma-4-31B zero-shot (0.753) supera a todos los métodos supervisados sin ver ningún ejemplo etiquetado, evidenciando el conocimiento previo del modelo sobre los target. El few-shot eleva la media a 0.785, y la ganancia más notable es en climate (+14.9 pp), donde los ejemplos anclan el estilo indirecto típico de ese tópico.
 
 \begin{table}[h]
     \centering
@@ -291,8 +292,6 @@ Los resultados confirman la superioridad de BERT sobre los métodos clásicos en
     \end{tabular}
 \end{table}
 
-Gemma-4-31B supera ampliamente a Cardiff RoBERTa en todos los tópicos sin ningún entrenamiento supervisado (zero-shot: 0.753 vs 0.611). El few-shot mejora la media en 3.2 puntos, con la mayor ganancia en climate (+14.9 pp), tópico donde todos los métodos previos tenían peor desempeño.
-
 \begin{figure}
     \centering
     \includegraphics[width=1\linewidth]{comparison_bar.png}
@@ -303,9 +302,8 @@ Gemma-4-31B supera ampliamente a Cardiff RoBERTa en todos los tópicos sin ning�
 \section{Conclusión}
 \fontsize{11}{13}\selectfont
 
-Los resultados muestran una progresión clara: SVM con TF-IDF es el mejor método clásico (0.538) y supera inesperadamente a GloVe (0.482), lo que indica que las frecuencias de términos son más discriminativas que la semántica estática para tweets cortos. El fine-tuning de twitter-RoBERTa sube a 0.611, con ganancias marcadas en atheism y hillary. Gemma-4-31B zero-shot (0.753) supera a todos los métodos supervisados sin ver ningún ejemplo etiquetado, evidenciando el conocimiento previo del modelo sobre estas controversias. El few-shot eleva la media a 0.785; la ganancia más notable es en climate (+14.9 pp), donde los ejemplos anclan el estilo indirecto típico de ese tópico.
+La evolución TF-IDF $\rightarrow$ GloVe $\rightarrow$ BERT $\rightarrow$ LLM ilustra el trade-off entre interpretabilidad y capacidad representacional: mayor riqueza semántica implica mejor rendimiento, pero también mayor costo computacional. 
 
-La evolución TF-IDF $\rightarrow$ GloVe $\rightarrow$ BERT $\rightarrow$ LLM ilustra el trade-off entre interpretabilidad y capacidad representacional: mayor riqueza semántica implica mejor rendimiento, pero también mayor costo computacional. Los LLMs invierten la ecuación supervisada: su ventaja proviene del conocimiento previo, no del ajuste a etiquetas.
 
 \vspace{0.5cm}
 
