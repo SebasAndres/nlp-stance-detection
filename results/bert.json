@@ -1,0 +1,9 @@
+{
+  "cardiffnlp": {
+    "abortion": 0.58,
+    "atheism": 0.72,
+    "climate": 0.437,
+    "feminist": 0.604,
+    "hillary": 0.715
+  }
+}

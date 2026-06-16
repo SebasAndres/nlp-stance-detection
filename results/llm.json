@@ -1,0 +1,16 @@
+{
+  "zero-shot": {
+    "abortion": 0.669,
+    "atheism": 0.781,
+    "climate": 0.737,
+    "feminist": 0.759,
+    "hillary": 0.817
+  },
+  "few-shot": {
+    "abortion": 0.66,
+    "atheism": 0.782,
+    "climate": 0.886,
+    "feminist": 0.781,
+    "hillary": 0.815
+  }
+}

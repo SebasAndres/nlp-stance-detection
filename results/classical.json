@@ -1,0 +1,30 @@
+{
+  "Naive Bayes": {
+    "abortion": 0.403,
+    "atheism": 0.421,
+    "climate": 0.423,
+    "feminist": 0.406,
+    "hillary": 0.368
+  },
+  "LogReg": {
+    "abortion": 0.619,
+    "atheism": 0.524,
+    "climate": 0.396,
+    "feminist": 0.535,
+    "hillary": 0.576
+  },
+  "SVM": {
+    "abortion": 0.646,
+    "atheism": 0.527,
+    "climate": 0.417,
+    "feminist": 0.553,
+    "hillary": 0.549
+  },
+  "SVM FastText": {
+    "abortion": 0.489,
+    "atheism": 0.569,
+    "climate": 0.391,
+    "feminist": 0.454,
+    "hillary": 0.506
+  }
+}
