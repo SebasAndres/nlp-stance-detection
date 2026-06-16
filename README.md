@@ -1,99 +1,82 @@
-# TP: Stance Detection — SemEval-2016 Task 6
+# TP: Evolución de técnicas de NLP para Stance Detection
 
-Clasificación de tweets en tres posturas (FAVOR / AGAINST / NONE) sobre cinco tópicos
-(abortion, atheism, climate, feminist, hillary) usando métodos clásicos, BERT y LLMs.
+Trabajo Práctico de la materia **Procesamiento del Lenguaje Natural (FCEyN UBA, 1er cuatrimestre 2026)**.
 
-**Métrica principal:** macro-F1 (métrica oficial de SemEval-2016).  
-**Evaluación:** modo `in_topic` — un clasificador por tópico, splits predefinidos train/val/test.
+Evalúa la evolución del NLP para la tarea de **stance detection** sobre el benchmark **SemEval-2016 Task 6**, comparando métodos clásicos, fine-tuning de Transformers y prompting de LLMs.
+
+**Métrica:** macro-F1 sobre FAVOR y AGAINST (métrica oficial SemEval-2016).  
+**Modo de evaluación:** in-topic — un clasificador independiente por tópico, splits predefinidos train/val/test.
+
+---
+
+## Resultados
+
+| Método | abortion | atheism | climate | feminist | hillary | **Media** |
+|--------|----------|---------|---------|----------|---------|-----------|
+| Naive Bayes | 0.403 | 0.421 | 0.423 | 0.406 | 0.368 | **0.404** |
+| LogReg + TF-IDF | 0.619 | 0.524 | 0.396 | 0.535 | 0.576 | **0.530** |
+| SVM + TF-IDF | 0.646 | 0.527 | 0.417 | 0.553 | 0.549 | **0.538** |
+| SVM + GloVe | 0.489 | 0.569 | 0.391 | 0.454 | 0.506 | **0.482** |
+| Cardiff RoBERTa | 0.580 | 0.720 | 0.437 | 0.604 | 0.715 | **0.611** |
+| Gemma-4-31B zero-shot | 0.669 | 0.781 | 0.737 | 0.759 | 0.817 | **0.753** |
+| Gemma-4-31B few-shot | 0.660 | 0.782 | 0.886 | 0.781 | 0.815 | **0.785** |
+
+![Comparación de métodos](results/comparison_bar.png)
+![F1 por tópico](results/comparison_heatmap.png)
+
+---
+
+## Estructura
+
+```
+tp/
+├── notebooks/
+│   ├── 01_classic.ipynb   # TF-IDF, GloVe, Naive Bayes, LogReg, SVM
+│   ├── 02_bert.ipynb      # Fine-tuning cardiffnlp/twitter-roberta-base
+│   └── 03_llms.ipynb      # Gemma-4-31B via OpenRouter (zero-shot y few-shot)
+├── dataset/
+│   ├── build.py           # Carga de splits por tópico
+│   └── semeval2016/       # Datos crudos (5 tópicos × train/val/test)
+├── results/               # JSON con métricas y PNGs de comparación
+├── informe.tex            # Informe en formato paper
+└── references.bib
+```
 
 ---
 
 ## Dataset
 
-`tp/dataset/semeval2016/` — SemEval-2016 Task 6 vía TweetEval.  
-~2600 ejemplos de train repartidos en 5 tópicos. Labels: 0=NONE, 1=AGAINST, 2=FAVOR.
+SemEval-2016 Task 6 distribuido via [TweetEval](https://github.com/cardiffnlp/tweeteval). 4.163 tweets en inglés con tres etiquetas: **FAVOR**, **AGAINST**, **NONE**. Cinco tópicos: abortion, atheism, climate, feminist, hillary.
 
 ```python
-from dataset.build import load_in_topic, load_cross_topic, load_all
+from dataset.build import load_in_topic
+topic_data = load_in_topic()  # dict: topic -> {train, val, test}
 ```
 
 ---
 
-## Etapa 1 — Métodos Clásicos
+## Enfoques
 
-Representación: **TF-IDF** con n-gramas (1,2), sin filtrar stopwords (hashtags son informativos).  
-Preprocesamiento mínimo: normalizar `@user` y URLs como tokens especiales.
+### 1. Métodos Clásicos (`01_classic.ipynb`)
+- **TF-IDF** con `ngram_range=(1,2)` + Naive Bayes / LogReg / SVM lineal
+- **GloVe-Twitter-100** (promedio de embeddings) + SVM lineal
+- `class_weight="balanced"` para compensar desbalance entre clases
 
-| Modelo | Justificación |
-|--------|--------------|
-| Naive Bayes multinomial | Baseline generativo (clase 2) |
-| Logistic Regression | Discriminativo, buena regularización (clase 2) |
-| SVM lineal (`LinearSVC`) | Estado del arte pre-deep learning en texto (clase 2) |
+### 2. Transformers (`02_bert.ipynb`)
+- Full fine-tuning de `cardiffnlp/twitter-roberta-base` (RoBERTa preentrenado en 58M tweets)
+- Cabeza lineal sobre token `[CLS]`, AdamW lr=2e-5, 3 épocas, batch size 16
 
-**Mejora dentro de esta etapa:** reemplazar TF-IDF por word embeddings estáticos promediados
-(Word2Vec / FastText, clase 3). Se vectoriza cada tweet como el promedio de los embeddings de sus
-tokens y se le pasa al mismo SVM. FastText es preferible acá: maneja OOV por subwords, lo que
-ayuda con los typos y abreviaciones típicos de Twitter.
-
-**Lo que no aplica acá — RNN y Seq2seq (clase 4):** las RNNs/LSTMs/GRUs procesan secuencias y
-pueden usarse como encoder para clasificación (tomando el último hidden state). Seq2seq
-(encoder-decoder) es para tareas generativas (traducción, resumen) — stance detection es
-clasificación de secuencia, así que el decoder no aplica. Estos modelos quedan conceptualmente
-entre esta etapa y BERT; no los implementamos como etapa separada porque BERT los supera y
-reduce el overhead.
-
----
-
-## Etapa 2 — BERT
-
-Fine-tuning de un encoder-only Transformer usando el token `[CLS]` + cabeza lineal de clasificación (clase 5).
-
-| Modelo | Justificación |
-|--------|--------------|
-| `cardiffnlp/twitter-roberta-base` | RoBERTa pre-entrenado en tweets, mismo lab que TweetEval |
-| `bert-base-uncased` | Alternativa más simple si se necesita comparación directa |
-
----
-
-## Etapa 3 — LLMs
-
-Clasificación sin fine-tuning mediante prompting estructurado.
-
-| Estrategia | Descripción |
-|------------|-------------|
-| Zero-shot | Prompt con definición de las tres clases + tweet |
-| Few-shot (3-shot) | Un ejemplo por clase en el prompt |
-
-Interesante comparar aquí: con 355–620 ejemplos de train por tópico, el LLM zero-shot puede
-competir con los métodos clásicos entrenados.
-
----
-
-## Análisis secundario — Cross-topic
-
-Entrenar en 4 tópicos y evaluar en el quinto (leave-one-out). Mide generalización entre temas.
-Los métodos clásicos caen a F1 ≈ 0.33 (baseline aleatorio) en este modo; BERT y LLMs degradan
-menos porque sus representaciones son más transferibles.
-
----
-
-## Estructura del proyecto
-
-```
-tp/
-├── README.md
-├── dataset/
-│   ├── build.py
-│   └── semeval2016/
-├── classical/       # Etapa 1
-├── bert/            # Etapa 2
-└── llm/             # Etapa 3
-```
+### 3. LLMs (`03_llms.ipynb`)
+- **Gemma-4-31B** (Google) via OpenRouter, sin fine-tuning
+- Inferencia en batch con retry ante rate limits
+- Zero-shot: solo definición de la tarea
+- Few-shot (3-shot): un ejemplo por clase del split de train
 
 ---
 
 ## Referencias
 
-- Mohammad, S. et al. (2016). SemEval-2016 Task 6: Detecting Stance in Tweets.
-- Barbieri, F. et al. (2020). TweetEval: Unified Benchmark and Comparative Evaluation for Tweet Classification.
-- Devlin, J. et al. (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding.
+- Mohammad et al. (2016). SemEval-2016 Task 6: Detecting Stance in Tweets.
+- Barbieri et al. (2020). TweetEval: Unified Benchmark and Comparative Evaluation for Tweet Classification.
+- Vaswani et al. (2017). Attention Is All You Need.
+- Devlin et al. (2019). BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding.
