@@ -9,6 +9,3 @@ __pycache__/
 
 # LaTeX build artifacts
 informe/*.log
-
-# Assignment statement (not part of the deliverable)
-enunciado.pdf
