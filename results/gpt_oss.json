@@ -1,0 +1,23 @@
+{
+  "GPT-OSS-120B zero-shot": {
+    "abortion": 0.552,
+    "atheism": 0.748,
+    "climate": 0.833,
+    "feminist": 0.693,
+    "hillary": 0.772
+  },
+  "GPT-OSS-120B few-shot": {
+    "abortion": 0.588,
+    "atheism": 0.724,
+    "climate": 0.756,
+    "feminist": 0.719,
+    "hillary": 0.751
+  },
+  "GPT-OSS-120B few-shot-rag": {
+    "abortion": 0.621,
+    "atheism": 0.706,
+    "climate": 0.754,
+    "feminist": 0.699,
+    "hillary": 0.761
+  }
+}

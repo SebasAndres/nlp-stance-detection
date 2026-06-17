@@ -20,7 +20,7 @@
     "feminist": 0.553,
     "hillary": 0.549
   },
-  "SVM FastText": {
+  "GloVe + SVM": {
     "abortion": 0.489,
     "atheism": 0.569,
     "climate": 0.391,

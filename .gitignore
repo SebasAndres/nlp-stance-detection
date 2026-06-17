@@ -3,3 +3,12 @@ __pycache__/
 .env
 *.egg-info/
 .ipynb_checkpoints/
+
+# Claude Code local config (keep skills)
+.claude/settings.local.json
+
+# LaTeX build artifacts
+informe/*.log
+
+# Assignment statement (not part of the deliverable)
+enunciado.pdf

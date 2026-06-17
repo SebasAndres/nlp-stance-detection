@@ -1,0 +1,9 @@
+{
+  "Sonnet zero-shot": {
+    "abortion": 0.716,
+    "atheism": 0.547,
+    "climate": 0.711,
+    "feminist": 0.396,
+    "hillary": 0.448
+  }
+}
